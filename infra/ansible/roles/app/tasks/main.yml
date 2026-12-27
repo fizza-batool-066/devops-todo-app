@@ -36,5 +36,13 @@
   community.docker.docker_compose_v2:
     project_src: /opt/todo
     build: always
-    wait: true
-    wait_timeout: 180
+
+# 401 means Nginx is serving and the API is up and asking for a login.
+- name: Wait until the app answers
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/api/tasks
+    status_code: 401
+  register: answer
+  until: answer.status == 401
+  retries: 36
+  delay: 5
