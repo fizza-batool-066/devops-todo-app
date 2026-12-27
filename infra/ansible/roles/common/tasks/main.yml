@@ -1,6 +1,6 @@
 - name: Install packages
   ansible.builtin.apt:
-    name: [docker.io, docker-compose-v2, docker-buildx, git, curl]
+    name: [docker.io, docker-compose-v2, docker-buildx, git, curl, acl] # acl lets Ansible act as the deploy user
     update_cache: true
     cache_valid_time: 3600
 
