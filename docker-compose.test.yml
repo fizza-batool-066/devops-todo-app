@@ -1,0 +1,4 @@
+# Added on top of docker-compose.yml for tests: no published ports.
+services:
+  frontend:
+    ports: !reset []
