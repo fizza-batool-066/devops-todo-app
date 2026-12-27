@@ -25,8 +25,8 @@ variable "public_key_path" {
 variable "servers" {
   type = map(object({ instance_type = string, disk_gb = number }))
   default = {
-    app        = { instance_type = "c7i-flex.large", disk_gb = 30 }
-    ci         = { instance_type = "m7i-flex.large", disk_gb = 30 }
-    monitoring = { instance_type = "t3.small", disk_gb = 20 }
+    app = { instance_type = "c7i-flex.large", disk_gb = 30 }
+    ci  = { instance_type = "m7i-flex.large", disk_gb = 30 }
+    db  = { instance_type = "t3.small", disk_gb = 20 } # database and monitoring
   }
 }

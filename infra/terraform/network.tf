@@ -51,6 +51,7 @@ resource "aws_vpc_security_group_ingress_rule" "internal" {
 resource "aws_vpc_security_group_ingress_rule" "from_me" {
   for_each = {
     ssh          = 22
+    http_ingress = 80
     grafana      = 3000
     jenkins_app  = 8080 # Jenkins on ci, the Compose app on app
     sonarqube    = 9000
