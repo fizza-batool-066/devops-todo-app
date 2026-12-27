@@ -37,6 +37,9 @@
   community.docker.docker_compose_v2:
     project_src: /opt/todo
     build: "{{ 'always' if code is changed else 'policy' }}" # rebuild only when the code changed
+  register: compose
+  # This module version reports "waiting for healthy" as a change, so ignore those entries.
+  changed_when: compose.actions | rejectattr('status', 'in', ['Waiting', 'Healthy']) | list | length > 0
 
 # 401 means Nginx is serving and the API is up and asking for a login.
 - name: Wait until the app answers
