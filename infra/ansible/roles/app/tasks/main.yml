@@ -1,0 +1,40 @@
+- name: Create the application folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop: [/opt/todo, /opt/todo/app]
+
+- name: Copy the application code
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../{{ item }}"
+    dest: "/opt/todo/{{ item }}"
+    owner: deploy
+    group: deploy
+    mode: preserve
+  loop: [app/backend, app/frontend, docker-compose.yml]
+
+# The passwords are random, made on this server, and only made once.
+- name: Create the .env file
+  ansible.builtin.shell: |
+    umask 077
+    cat > .env <<EOF
+    DB_PASSWORD=$(openssl rand -hex 16)
+    APP_USER=admin
+    APP_PASSWORD=$(openssl rand -hex 8)
+    TOKEN_SECRET=$(openssl rand -hex 32)
+    EOF
+  args:
+    chdir: /opt/todo
+    creates: /opt/todo/.env
+  become_user: deploy
+  become_flags: -H
+
+- name: Build and start the three containers
+  community.docker.docker_compose_v2:
+    project_src: /opt/todo
+    build: always
+    wait: true
+    wait_timeout: 180

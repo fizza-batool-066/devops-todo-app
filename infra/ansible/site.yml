@@ -1,0 +1,11 @@
+- name: Base setup on every server
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Application server
+  hosts: app
+  become: true
+  roles:
+    - app
