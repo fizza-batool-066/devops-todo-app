@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.pem
+*.key
+.terraform/
+*.tfstate*
+*.tfvars
+inventory.ini
+test-results/
+__pycache__/
