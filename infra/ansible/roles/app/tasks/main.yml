@@ -15,6 +15,7 @@
     group: deploy
     mode: preserve
   loop: [app/backend, app/frontend, docker-compose.yml]
+  register: code
 
 # The passwords are random, made on this server, and only made once.
 - name: Create the .env file
@@ -35,7 +36,7 @@
 - name: Build and start the three containers
   community.docker.docker_compose_v2:
     project_src: /opt/todo
-    build: always
+    build: "{{ 'always' if code is changed else 'policy' }}" # rebuild only when the code changed
 
 # 401 means Nginx is serving and the API is up and asking for a login.
 - name: Wait until the app answers
