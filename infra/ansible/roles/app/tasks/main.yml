@@ -10,7 +10,7 @@
 - name: Copy the application code
   ansible.builtin.copy:
     src: "{{ playbook_dir }}/../../{{ item }}"
-    dest: "/opt/todo/{{ item }}"
+    dest: "/opt/todo/{{ (item | dirname ~ '/') if item | dirname else '' }}" # copies into the parent folder
     owner: deploy
     group: deploy
     mode: preserve
