@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Board</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Task Board</h1>
+    <p id="error" role="alert"></p>
+
+    <form id="login-form" hidden>
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Log in</button>
+    </form>
+
+    <section id="board" hidden>
+      <form id="task-form">
+        <input name="title" aria-label="New task" placeholder="What needs doing?" maxlength="200" required>
+        <button type="submit">Add task</button>
+      </form>
+      <ul id="tasks"></ul>
+      <button id="logout" type="button">Log out</button>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
