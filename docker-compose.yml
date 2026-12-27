@@ -1,0 +1,50 @@
+name: todo
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "todo"]
+      interval: 5s
+      retries: 20
+    networks: [data]
+    restart: unless-stopped
+
+  backend:
+    build: ./app/backend
+    image: ${REGISTRY:-local}/todo-backend:${TAG:-latest}
+    environment:
+      PGHOST: db
+      PGDATABASE: todo
+      PGUSER: todo
+      PGPASSWORD: ${DB_PASSWORD}
+      APP_USER: ${APP_USER:?set APP_USER in .env}
+      APP_PASSWORD: ${APP_PASSWORD:?set APP_PASSWORD in .env}
+      TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET in .env}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [web, data]
+    restart: unless-stopped
+
+  frontend:
+    build: ./app/frontend
+    image: ${REGISTRY:-local}/todo-frontend:${TAG:-latest}
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [web]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+
+networks:
+  web:
+  data:

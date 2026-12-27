@@ -1,0 +1,52 @@
+- name: Create the application folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop: [/opt/todo, /opt/todo/app]
+
+- name: Copy the application code
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../{{ item }}"
+    dest: "/opt/todo/{{ (item | dirname ~ '/') if item | dirname else '' }}" # copies into the parent folder
+    owner: deploy
+    group: deploy
+    mode: preserve
+  loop: [app/backend, app/frontend, docker-compose.yml]
+  register: code
+
+# The passwords are random, made on this server, and only made once.
+- name: Create the .env file
+  ansible.builtin.shell: |
+    umask 077
+    cat > .env <<EOF
+    DB_PASSWORD=$(openssl rand -hex 16)
+    APP_USER=admin
+    APP_PASSWORD=$(openssl rand -hex 8)
+    TOKEN_SECRET=$(openssl rand -hex 32)
+    EOF
+  args:
+    chdir: /opt/todo
+    creates: /opt/todo/.env
+  become_user: deploy
+  become_flags: -H
+
+- name: Build and start the three containers
+  community.docker.docker_compose_v2:
+    project_src: /opt/todo
+    build: "{{ 'always' if code is changed else 'policy' }}" # rebuild only when the code changed
+  register: compose
+  # This module version reports "waiting for healthy" as a change, so ignore those entries.
+  changed_when: compose.actions | rejectattr('status', 'in', ['Waiting', 'Healthy']) | list | length > 0
+
+# 401 means Nginx is serving and the API is up and asking for a login.
+- name: Wait until the app answers
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/api/tasks
+    status_code: 401
+  register: answer
+  until: answer.status == 401
+  retries: 36
+  delay: 5
