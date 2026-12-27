@@ -8,7 +8,7 @@ services:
     volumes: ["/:/host:ro,rslave"]
     restart: unless-stopped
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    image: ghcr.io/google/cadvisor:0.56.2
     ports: ["{{ ansible_host }}:8085:8080"]
     privileged: true
     volumes:
