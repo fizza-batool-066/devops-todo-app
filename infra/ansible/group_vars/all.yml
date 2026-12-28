@@ -5,3 +5,7 @@ app_password: "{{ lookup('password', secret_dir ~ '/app_password length=20 chars
 token_secret: "{{ lookup('password', secret_dir ~ '/token_secret length=48 chars=ascii_letters,digits') }}"
 grafana_password: "{{ lookup('password', secret_dir ~ '/grafana_password length=20 chars=ascii_letters,digits') }}"
 db_private_ip: "{{ hostvars[groups['db'][0]].ansible_host }}"
+jenkins_password: "{{ lookup('password', secret_dir ~ '/jenkins_password length=20 chars=ascii_letters,digits') }}"
+# The repository and branch the Jenkins pipeline builds.
+pipeline_repo: https://github.com/fizza-batool-066/devops-todo-app.git
+pipeline_branch: feature/devsecops-jenkins

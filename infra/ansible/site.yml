@@ -23,3 +23,9 @@
   become: true
   roles:
     - monitoring
+
+- name: CI server, with Jenkins and SonarQube
+  hosts: ci
+  become: true
+  roles:
+    - ci

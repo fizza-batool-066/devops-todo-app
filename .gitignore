@@ -9,3 +9,4 @@ inventory.ini
 test-results/
 __pycache__/
 dist/
+reports/
