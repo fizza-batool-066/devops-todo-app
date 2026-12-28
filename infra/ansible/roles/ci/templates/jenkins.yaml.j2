@@ -1,0 +1,45 @@
+jenkins:
+  systemMessage: "To-Do app CI/CD"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${readFile:/run/ci-secrets/jenkins_password}"
+  authorizationStrategy:
+    globalMatrix:
+      entries:
+        - user:
+            name: admin
+            permissions: [Overall/Administer]
+        # View-only access without a login. The firewall limits who can reach port 8080.
+        - user:
+            name: anonymous
+            permissions: [Overall/Read, Job/Read, View/Read]
+unclassified:
+  location:
+    url: "http://{{ ansible_host }}:8080/"
+jobs:
+  - script: |
+      pipelineJob('todo-pipeline') {
+        description('Build, test, scan, publish and deploy the To-Do app')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('{{ pipeline_repo }}') }
+                branch('*/{{ pipeline_branch }}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

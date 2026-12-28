@@ -30,3 +30,15 @@ variable "servers" {
     db  = { instance_type = "t3.small", disk_gb = 20 } # database and monitoring
   }
 }
+
+# Shown by: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+variable "github_subject" {
+  type    = string
+  default = "repo:fizza-batool-066@192900440/devops-todo-app@1514274353"
+}
+
+variable "deploy_branches" {
+  type        = list(string)
+  description = "Only workflow runs on these branches may deploy."
+  default     = ["main", "feature/devsecops-jenkins"]
+}

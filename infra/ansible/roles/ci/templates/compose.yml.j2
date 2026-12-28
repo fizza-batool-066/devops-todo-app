@@ -1,0 +1,34 @@
+name: ci
+services:
+  jenkins:
+    build: .
+    image: todo-jenkins:2.580.3
+    ports: ["8080:8080"]
+    environment:
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+      CASC_JENKINS_CONFIG: /run/casc/jenkins.yaml
+      APP_HOST: "{{ hostvars[groups['app'][0]].ansible_host }}"
+      SONAR_URL: "http://{{ ansible_host }}:9000"
+    group_add: ["{{ docker_group.ansible_facts.getent_group.docker[1] }}"]
+    volumes:
+      # Same path inside and outside, so containers started by the pipeline can mount the workspace.
+      - /var/jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins.yaml:/run/casc/jenkins.yaml:ro
+      - ./secrets:/run/ci-secrets:ro
+    restart: unless-stopped
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    ports: ["9000:9000"]
+    environment:
+      # View-only access without a login. The firewall limits who can reach port 9000.
+      SONAR_FORCEAUTHENTICATION: "false"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    restart: unless-stopped
+volumes:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:

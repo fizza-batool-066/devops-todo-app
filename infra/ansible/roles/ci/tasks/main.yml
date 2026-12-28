@@ -1,0 +1,85 @@
+- name: Create the CI folders
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: /opt/ci, owner: root, mode: "0755"}
+    - {path: /opt/ci/secrets, owner: "1000", mode: "0700"} # user id of jenkins in its container
+    - {path: /var/jenkins_home, owner: "1000", mode: "0750"}
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Store the Jenkins admin password
+  ansible.builtin.copy:
+    dest: /opt/ci/secrets/jenkins_password
+    content: "{{ jenkins_password }}"
+    owner: "1000"
+    mode: "0400"
+  no_log: true
+
+- name: Create the key Jenkins uses to deploy
+  community.crypto.openssh_keypair:
+    path: /opt/ci/secrets/deploy_key
+    type: ed25519
+    owner: "1000"
+    mode: "0400"
+  register: deploy_key
+
+- name: Allow that key to log in as the deploy user on the application server
+  ansible.posix.authorized_key:
+    user: deploy
+    key: "{{ deploy_key.public_key }}"
+  delegate_to: "{{ groups['app'][0] }}"
+
+- name: Find the Docker group id
+  ansible.builtin.getent:
+    database: group
+    key: docker
+  register: docker_group
+
+- name: Copy the Jenkins image files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /opt/ci/
+    mode: "0644"
+  loop: [Dockerfile, plugins.txt]
+  register: image_files
+
+- name: Write the Compose and Jenkins settings
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/ci/{{ item }}"
+    mode: "0644"
+  loop: [compose.yml, jenkins.yaml]
+  register: ci_settings
+
+- name: Build Jenkins and start it with SonarQube
+  community.docker.docker_compose_v2:
+    project_src: /opt/ci
+    build: "{{ 'always' if image_files is changed else 'policy' }}"
+    recreate: "{{ 'always' if ci_settings is changed else 'auto' }}"
+
+- name: Wait until Jenkins answers
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/api/json
+  register: jenkins_up
+  until: jenkins_up.status == 200
+  retries: 60
+  delay: 5
+
+- name: Wait until SonarQube is up
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/system/status
+    return_content: true
+  register: sonar_up
+  until: sonar_up.json.status | default('') == 'UP'
+  retries: 90
+  delay: 5
+
+- name: Install the helper for storing the SonarQube and Docker Hub tokens
+  ansible.builtin.copy:
+    src: save-secret
+    dest: /usr/local/bin/save-secret
+    mode: "0755"
