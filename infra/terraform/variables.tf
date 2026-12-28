@@ -40,5 +40,5 @@ variable "github_subject" {
 variable "deploy_branches" {
   type        = list(string)
   description = "Only workflow runs on these branches may deploy."
-  default     = ["main", "feature/devsecops-jenkins"]
+  default     = ["main"]
 }
