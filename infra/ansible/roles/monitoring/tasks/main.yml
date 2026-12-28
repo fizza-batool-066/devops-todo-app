@@ -10,6 +10,7 @@
     dest: /opt/monitoring/
     mode: preserve
   loop: [alerts.yml, grafana]
+  register: files
 
 - name: Write the Compose and Prometheus settings
   ansible.builtin.template:
@@ -32,4 +33,4 @@
 
 - name: Reload Prometheus when its settings change
   ansible.builtin.command: docker compose -f /opt/monitoring/compose.yml restart prometheus
-  when: settings is changed
+  when: settings is changed or files is changed
