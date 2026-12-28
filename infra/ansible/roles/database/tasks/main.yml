@@ -1,0 +1,32 @@
+- name: Copy the database Compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker-compose.db.yml"
+    dest: /opt/todo/docker-compose.yml
+    owner: deploy
+    group: deploy
+    mode: "0640"
+
+- name: Write the database settings
+  ansible.builtin.copy:
+    dest: /opt/todo/.env
+    owner: deploy
+    group: deploy
+    mode: "0600"
+    content: |
+      DB_PASSWORD={{ db_password }}
+      DB_BIND={{ ansible_host }}
+  no_log: true
+
+- name: Start PostgreSQL
+  community.docker.docker_compose_v2:
+    project_src: /opt/todo
+  register: compose
+  changed_when: compose.actions | rejectattr('status', 'in', ['Waiting', 'Healthy']) | list | length > 0
+
+- name: Wait for PostgreSQL to accept connections
+  ansible.builtin.command: pg_isready -h {{ ansible_host }} -U todo
+  register: ready
+  until: ready.rc == 0
+  retries: 30
+  delay: 3
+  changed_when: false

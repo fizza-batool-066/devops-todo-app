@@ -1,8 +1,14 @@
-- name: Base setup on every server
+- name: Tools on every server
   hosts: all
   become: true
   roles:
     - common
+
+- name: Database server
+  hosts: db
+  become: true
+  roles:
+    - database
 
 - name: Application server
   hosts: app

@@ -23,7 +23,7 @@ echo "== Installing Ansible on the ci server"
 
 echo "== Letting the ci server log in to the others"
 PUBLIC_KEY="$("${SSH[@]}" "$CI" 'cat ~/.ssh/ansible.pub')"
-for name in app ci monitoring; do
+for name in app ci db; do
   "${SSH[@]}" "ubuntu@$(address public_ips "$name")" \
     "grep -qF '$PUBLIC_KEY' ~/.ssh/authorized_keys || echo '$PUBLIC_KEY' >> ~/.ssh/authorized_keys"
 done
@@ -32,7 +32,7 @@ echo "== Copying the committed code to the ci server"
 git archive HEAD | "${SSH[@]}" "$CI" 'rm -rf ~/project && mkdir ~/project && tar -x -C ~/project'
 
 {
-  for name in app ci monitoring; do
+  for name in app ci db; do
     printf '[%s]\n%s ansible_host=%s\n' "$name" "$name-server" "$(address private_ips "$name")"
   done
   printf '[all:vars]\nansible_user=ubuntu\nansible_ssh_private_key_file=~/.ssh/ansible\nansible_ssh_common_args=-o StrictHostKeyChecking=accept-new\n'

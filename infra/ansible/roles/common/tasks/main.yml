@@ -1,8 +1,22 @@
-- name: Install packages
+- name: Install Git, Docker, Docker Compose, Node.js and the PostgreSQL client
   ansible.builtin.apt:
-    name: [docker.io, docker-compose-v2, docker-buildx, git, curl, acl] # acl lets Ansible act as the deploy user
+    name: [git, curl, acl, docker.io, docker-compose-v2, docker-buildx, nodejs, npm, postgresql-client]
     update_cache: true
     cache_valid_time: 3600
+
+- name: Keep container logs small (rotation)
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+    mode: "0644"
+  register: docker_logging
+
+- name: Restart Docker when its settings change
+  ansible.builtin.service:
+    name: docker
+    state: restarted
+  when: docker_logging is changed
 
 - name: Start Docker now and at boot
   ansible.builtin.service:
@@ -16,3 +30,12 @@
     groups: docker
     append: true
     shell: /bin/bash
+
+- name: Create the application folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: deploy
+    group: deploy
+    mode: "0750"
+  loop: [/opt/todo, /opt/todo/app]
