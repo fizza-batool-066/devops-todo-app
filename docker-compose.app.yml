@@ -14,7 +14,7 @@ services:
       APP_PASSWORD: ${APP_PASSWORD:?set APP_PASSWORD}
       TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET}
     ports:
-      - "127.0.0.1:3000:3000"
+      - "${APP_BIND:-127.0.0.1}:3000:3000" # private address, for Prometheus
     networks: [web]
     restart: unless-stopped
 

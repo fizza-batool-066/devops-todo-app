@@ -1,0 +1,35 @@
+- name: Create the monitoring folder
+  ansible.builtin.file:
+    path: /opt/monitoring
+    state: directory
+    mode: "0755"
+
+- name: Copy the alert rules and Grafana files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /opt/monitoring/
+    mode: preserve
+  loop: [alerts.yml, grafana]
+
+- name: Write the Compose and Prometheus settings
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/opt/monitoring/{{ item }}"
+    mode: "0644"
+  loop: [compose.yml, prometheus.yml]
+  register: settings
+
+- name: Write the Grafana password
+  ansible.builtin.copy:
+    dest: /opt/monitoring/.env
+    content: "GRAFANA_PASSWORD={{ grafana_password }}\n"
+    mode: "0600"
+  no_log: true
+
+- name: Start Prometheus, Grafana, Alertmanager and Loki
+  community.docker.docker_compose_v2:
+    project_src: /opt/monitoring
+
+- name: Reload Prometheus when its settings change
+  ansible.builtin.command: docker compose -f /opt/monitoring/compose.yml restart prometheus
+  when: settings is changed

@@ -28,6 +28,7 @@
     mode: "0600"
     content: |
       DB_HOST={{ db_private_ip }}
+      APP_BIND={{ ansible_host }}
       DB_PASSWORD={{ db_password }}
       APP_USER=admin
       APP_PASSWORD={{ app_password }}

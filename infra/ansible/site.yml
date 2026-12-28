@@ -3,6 +3,7 @@
   become: true
   roles:
     - common
+    - agents
 
 - name: Database server
   hosts: db
@@ -16,3 +17,9 @@
   roles:
     - app
     - kubernetes
+
+- name: Monitoring, on the database server and separate from CI
+  hosts: db
+  become: true
+  roles:
+    - monitoring
