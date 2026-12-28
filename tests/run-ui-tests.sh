@@ -20,8 +20,10 @@ docker run -d --name "$PROJECT-selenium" --network "${PROJECT}_web" --network-al
   --shm-size=1g selenium/standalone-chromium:latest >/dev/null
 mkdir -p test-results && chmod 777 test-results
 docker run --rm --network "${PROJECT}_web" --env-file "$ENV_FILE" \
-  -v "$PWD/tests/ui:/tests:ro" -v "$PWD/test-results:/results" -w /tests \
+  -v "$PWD/tests/ui:/tests:ro" -v "$PWD/tests/pylenium:/pylenium:ro" -v "$PWD/test-results:/results" -w /tests \
   mcr.microsoft.com/playwright/python:v1.55.0-noble bash -c '
     pip install -q -r requirements.txt &&
     until curl -sf http://selenium:4444/status | grep -q "\"ready\": *true"; do sleep 2; done &&
-    pytest -v -p no:cacheprovider --html=/results/ui-report.html --self-contained-html --junitxml=/results/ui-report.xml'
+    pytest -v -p no:cacheprovider --html=/results/ui-report.html --self-contained-html --junitxml=/results/ui-report.xml &&
+    pip install -q -r /pylenium/requirements.txt &&
+    pytest -v -p no:cacheprovider /pylenium --rootdir=/pylenium --html=/results/pylenium-report.html --self-contained-html --junitxml=/results/pylenium-report.xml'

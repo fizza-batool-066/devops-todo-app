@@ -92,8 +92,8 @@ jobs:
   deploy:
     name: Deploy to AWS
     needs: publish
-    # The AWS role accepts these branches only.
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/devsecops-jenkins'
+    # The AWS role accepts the main branch only.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: deploy
     permissions:
