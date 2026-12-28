@@ -88,3 +88,26 @@ jobs:
               docker push "$image:latest"
             done
           done
+
+  deploy:
+    name: Deploy to AWS
+    needs: publish
+    # The AWS role accepts these branches only.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/devsecops-jenkins'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    permissions:
+      contents: read
+      id-token: write # lets the job ask AWS for a short-lived login
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Deploy through AWS Systems Manager
+        env:
+          INSTANCE_ID: ${{ vars.APP_INSTANCE_ID }}
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
+        run: bash ci/deploy-ssm.sh "${GITHUB_SHA::7}"

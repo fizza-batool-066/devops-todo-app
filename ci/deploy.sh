@@ -8,7 +8,7 @@ SSH=(ssh -i "${SSH_KEY:?}" -o BatchMode=yes -o StrictHostKeyChecking=accept-new 
 docker save "todo-backend:$TAG" "todo-frontend:$TAG" | "${SSH[@]}" docker load
 "${SSH[@]}" "docker tag todo-backend:$TAG local/todo-backend:latest &&
   docker tag todo-frontend:$TAG local/todo-frontend:latest &&
-  cd /opt/todo && docker compose up -d --no-build --wait && docker compose ps"
+  cd /opt/todo && flock /opt/todo docker compose up -d --no-build --wait && docker compose ps"
 # 401 means the page server is up and the API is asking for a login.
 test "$(curl -s -o /dev/null -w '%{http_code}' "http://$APP_HOST:8080/api/tasks")" = 401
 echo "Deployed build $TAG to $APP_HOST"

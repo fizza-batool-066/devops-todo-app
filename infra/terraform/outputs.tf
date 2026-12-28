@@ -25,3 +25,7 @@ output "security_group_id" {
 output "instance_ids" {
   value = { for name, server in aws_instance.server : name => server.id }
 }
+
+output "deploy_role_arn" {
+  value = aws_iam_role.github_deploy.arn
+}
