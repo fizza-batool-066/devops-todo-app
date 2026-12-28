@@ -1,5 +1,7 @@
 # Passwords are random, created once on the ci server (where Ansible runs) and never committed.
 secret_dir: "{{ lookup('env', 'HOME') }}/.todo-secrets"
+# The app login name. Put a different one in the app_user file on the ci server.
+app_user: "{{ lookup('file', secret_dir ~ '/app_user', errors='ignore') | default('admin', true) }}"
 db_password: "{{ lookup('password', secret_dir ~ '/db_password length=32 chars=ascii_letters,digits') }}"
 app_password: "{{ lookup('password', secret_dir ~ '/app_password length=20 chars=ascii_letters,digits') }}"
 token_secret: "{{ lookup('password', secret_dir ~ '/token_secret length=48 chars=ascii_letters,digits') }}"
