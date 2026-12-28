@@ -83,7 +83,7 @@ kubectl get pods,deployments,services,ingress -n todo
 
 ## Jenkins
 
-`Jenkinsfile` stages: Checkout, Install Dependencies, Build, Test, SonarQube Analysis, Docker Build, Trivy Scan, Docker Push, Deploy, post actions. The job builds `main`. Two stages are skipped until a token is stored on the CI server:
+`Jenkinsfile` stages: Checkout, Install Dependencies, Build, Test, SonarQube Analysis, Docker Build, Trivy Scan, Docker Push, Deploy, post actions. The job builds `main`. Docker Push sends images to Amazon ECR. SonarQube Analysis, and the extra push to Docker Hub, need tokens stored on the CI server:
 
 ```bash
 save-secret sonar_token        # SonarQube global analysis token

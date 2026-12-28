@@ -72,20 +72,8 @@ pipeline {
     }
 
     stage('Docker Push') {
-      when { expression { fileExists("${SECRETS}/dockerhub_token") } }
       steps {
-        sh '''
-          user="$(cat $SECRETS/dockerhub_user)"
-          export DOCKER_CONFIG="$(mktemp -d)"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          docker login -u "$user" --password-stdin < $SECRETS/dockerhub_token
-          for name in todo-backend todo-frontend; do
-            for tag in $BUILD_NUMBER latest; do
-              docker tag $name:$BUILD_NUMBER $user/$name:$tag
-              docker push $user/$name:$tag
-            done
-          done
-        '''
+        sh 'bash ci/push.sh $BUILD_NUMBER'
       }
     }
 
