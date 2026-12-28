@@ -1,0 +1,28 @@
+# Database server (server 3)
+name: todo
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    command: ["postgres", "-c", "log_connections=on", "-c", "log_disconnections=on"]
+    ports:
+      - "${DB_BIND:?set DB_BIND}:5432:5432" # private address only
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "todo"]
+      interval: 5s
+      retries: 20
+    networks: [data]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+
+networks:
+  data:
+    driver: bridge

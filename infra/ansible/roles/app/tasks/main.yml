@@ -1,42 +1,49 @@
-- name: Create the application folders
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    owner: deploy
-    group: deploy
-    mode: "0750"
-  loop: [/opt/todo, /opt/todo/app]
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
 
 - name: Copy the application code
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../{{ item }}"
-    dest: "/opt/todo/{{ (item | dirname ~ '/') if item | dirname else '' }}" # copies into the parent folder
+    src: "{{ playbook_dir }}/../../app/{{ item }}"
+    dest: /opt/todo/app/ # copies the folder into app/
     owner: deploy
     group: deploy
     mode: preserve
-  loop: [app/backend, app/frontend, docker-compose.yml]
+  loop: [backend, frontend]
   register: code
 
-# The passwords are random, made on this server, and only made once.
-- name: Create the .env file
-  ansible.builtin.shell: |
-    umask 077
-    cat > .env <<EOF
-    DB_PASSWORD=$(openssl rand -hex 16)
-    APP_USER=admin
-    APP_PASSWORD=$(openssl rand -hex 8)
-    TOKEN_SECRET=$(openssl rand -hex 32)
-    EOF
-  args:
-    chdir: /opt/todo
-    creates: /opt/todo/.env
-  become_user: deploy
-  become_flags: -H
+- name: Copy the application Compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker-compose.app.yml"
+    dest: /opt/todo/docker-compose.yml
+    owner: deploy
+    group: deploy
+    mode: "0640"
 
-- name: Build and start the three containers
+- name: Write the application settings
+  ansible.builtin.copy:
+    dest: /opt/todo/.env
+    owner: deploy
+    group: deploy
+    mode: "0600"
+    content: |
+      DB_HOST={{ db_private_ip }}
+      APP_BIND={{ ansible_host }}
+      DB_PASSWORD={{ db_password }}
+      APP_USER=admin
+      APP_PASSWORD={{ app_password }}
+      TOKEN_SECRET={{ token_secret }}
+  no_log: true
+
+- name: Check that the database server is reachable from this server
+  ansible.builtin.command: pg_isready -h {{ db_private_ip }} -U todo
+  changed_when: false
+
+- name: Build and start the application
   community.docker.docker_compose_v2:
     project_src: /opt/todo
     build: "{{ 'always' if code is changed else 'policy' }}" # rebuild only when the code changed
+    remove_orphans: true
   register: compose
   # This module version reports "waiting for healthy" as a change, so ignore those entries.
   changed_when: compose.actions | rejectattr('status', 'in', ['Waiting', 'Healthy']) | list | length > 0

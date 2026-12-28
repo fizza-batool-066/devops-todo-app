@@ -1,11 +1,31 @@
-- name: Base setup on every server
+- name: Tools on every server
   hosts: all
   become: true
   roles:
     - common
+    - agents
+
+- name: Database server
+  hosts: db
+  become: true
+  roles:
+    - database
 
 - name: Application server
   hosts: app
   become: true
   roles:
     - app
+    - kubernetes
+
+- name: Monitoring, on the database server and separate from CI
+  hosts: db
+  become: true
+  roles:
+    - monitoring
+
+- name: CI server, with Jenkins and SonarQube
+  hosts: ci
+  become: true
+  roles:
+    - ci

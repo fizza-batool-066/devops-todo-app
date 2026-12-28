@@ -1,0 +1,33 @@
+# Application server (server 2); the database runs on server 3
+name: todo
+
+services:
+  backend:
+    build: ./app/backend
+    image: ${REGISTRY:-local}/todo-backend:${TAG:-latest}
+    environment:
+      PGHOST: ${DB_HOST:?set DB_HOST}
+      PGDATABASE: todo
+      PGUSER: todo
+      PGPASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      APP_USER: ${APP_USER:?set APP_USER}
+      APP_PASSWORD: ${APP_PASSWORD:?set APP_PASSWORD}
+      TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET}
+    ports:
+      - "${APP_BIND:-127.0.0.1}:3000:3000" # private address, for Prometheus
+    networks: [web]
+    restart: unless-stopped
+
+  frontend:
+    build: ./app/frontend
+    image: ${REGISTRY:-local}/todo-frontend:${TAG:-latest}
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend: {condition: service_healthy}
+    networks: [web]
+    restart: unless-stopped
+
+networks:
+  web:
+    driver: bridge

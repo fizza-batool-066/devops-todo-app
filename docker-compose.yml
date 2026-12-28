@@ -47,4 +47,6 @@ volumes:
 
 networks:
   web:
+    driver: bridge
   data:
+    driver: bridge

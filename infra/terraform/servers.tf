@@ -49,6 +49,21 @@ resource "aws_key_pair" "deployer" {
   public_key = file(var.public_key_path)
 }
 
+# The third server now holds the database. This keeps the existing machine instead of replacing it.
+moved {
+  from = aws_instance.server["monitoring"]
+  to   = aws_instance.server["db"]
+}
+
+# Fixed public addresses that survive a stop and start.
+resource "aws_eip" "server" {
+  for_each   = var.servers
+  instance   = aws_instance.server[each.key].id
+  domain     = "vpc"
+  tags       = { Name = "${var.project}-${each.key}" }
+  depends_on = [aws_internet_gateway.main]
+}
+
 resource "aws_instance" "server" {
   for_each               = var.servers
   ami                    = data.aws_ami.ubuntu.id
