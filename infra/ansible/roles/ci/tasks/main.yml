@@ -77,3 +77,9 @@
   until: sonar_up.json.status | default('') == 'UP'
   retries: 90
   delay: 5
+
+- name: Install the helper for storing the SonarQube and Docker Hub tokens
+  ansible.builtin.copy:
+    src: save-secret
+    dest: /usr/local/bin/save-secret
+    mode: "0755"
