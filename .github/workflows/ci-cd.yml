@@ -1,0 +1,90 @@
+name: CI-CD
+
+on:
+  push:
+    branches: [main, dev, "feature/**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [backend, frontend]
+    defaults:
+      run:
+        working-directory: app/${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/${{ matrix.part }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build --if-present
+
+  images:
+    name: Docker build, security scan and UI tests
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the images
+        run: |
+          docker build -t todo-backend:${{ github.run_number }} app/backend
+          docker build -t todo-frontend:${{ github.run_number }} app/frontend
+          docker images --filter "reference=todo-*"
+      - name: Trivy scan (fails on critical)
+        run: bash ci/trivy.sh ${{ github.run_number }}
+      - name: Selenium and Playwright tests
+        run: bash tests/run-ui-tests.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports
+          path: |
+            reports/
+            test-results/
+
+  publish:
+    name: Push images
+    needs: images
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and push to GitHub Container Registry and Docker Hub
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          registries="ghcr.io/${{ github.repository_owner }}"
+          if [ -n "$DOCKERHUB_TOKEN" ] && [ -n "$DOCKERHUB_USERNAME" ]; then
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            registries="$registries $DOCKERHUB_USERNAME"
+          else
+            echo "::notice::Docker Hub is not configured, pushing to GitHub Container Registry only"
+          fi
+          for part in backend frontend; do
+            for registry in $registries; do
+              image="$registry/todo-$part"
+              docker build -t "$image:${GITHUB_SHA::7}" -t "$image:latest" app/$part
+              docker push "$image:${GITHUB_SHA::7}"
+              docker push "$image:latest"
+            done
+          done
